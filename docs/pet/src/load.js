@@ -1,0 +1,6 @@
+// 网格压过（见 工具/压网格.py）：先解 gzip，再把相邻的差加回去
+export async function loadMesh(k){ const r=await fetch(new URL('../m/'+k+'.gz',import.meta.url)); let a=new Uint8Array(await r.arrayBuffer()); if(a[0]===31&&a[1]===139) a=new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const h=new DataView(a.buffer), N=h.getUint32(0,true), I=h.getUint32(4,true), K=h.getFloat32(8,true); let o=12; const uz=v=>(v>>>1)^-(v&1);
+  const f3=(n,s)=>{ const out=new Float32Array(N*n), L=o, H=o+N*n; o+=N*n*2; for(let c=0;c<n;c++){ let p=0; for(let i=0;i<N;i++){ const j=c*N+i; p+=uz(a[L+j]|a[H+j]<<8); out[i*n+c]=p*s; } } return out; };
+  const pos=f3(3,K/20000), nor=f3(3,1/1000), sw=new Float32Array(N*4), si=new Uint8Array(N*4); for(let c=0;c<4;c++){ let p=0; for(let i=0;i<N;i++){ p=(p+a[o+c*N+i])&255; sw[i*4+c]=p/250; } } for(let i=0;i<N*4;i+=4){ const t=1/(sw[i]+sw[i+1]+sw[i+2]+sw[i+3]); for(let c=0;c<4;c++) sw[i+c]*=t; } o+=N*4; for(let c=0;c<4;c++) for(let i=0;i<N;i++) si[i*4+c]=a[o+c*N+i]; o+=N*4;
+  const idx=new Uint32Array(I); let m=0; for(let i=0;i<I;i++){ const v=m-(a[o+i]|a[o+I+i]<<8|a[o+2*I+i]<<16); idx[i]=v; if(v>=m) m=v+1; } return {N,pos,nor,sw,idx,si}; }

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fursor，把鼠标变成小动物</title><meta name="description" content="32 只小动物，挑一只替你当鼠标箭头。免费的 Mac 软件。">
+<meta name="theme-color" content="#ffffff"><link rel="icon" type="image/png" href="i/icon.png"><link rel="preload" href="i/big.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="i/cur2.png" as="image"><link rel="modulepreload" href="pet/vendor/three.module.min.js"><link rel="preload" href="pet/m/cow.gz" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css"></head><body>
+<button id="mute" aria-label="声音" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<main id="top">
+<h1 aria-label="Fursor，把鼠标变成小动物"></h1><div id="flat" aria-hidden="true"></div><canvas id="fur" aria-hidden="true"></canvas><div id="lets"></div><b id="who"></b>
+<p>32 只小动物，挑一只替你当鼠标箭头。</p>
+<div id="ghost" class="file" aria-hidden="true"><img src="i/app.png" alt=""><span>Fursor.app</span></div>
+<div id="file" class="file"><img src="i/app.png" alt="" draggable="false"><span>拖动看看</span></div>
+<a class="btn" data-get href="https://github.com/Atay3e/fursor/releases/latest/download/Fursor-mac.zip">免费下载 Mac 版</a>
+</main>
+<footer><span>Apple 芯片，macOS 14 或更新　<a href="https://github.com/Atay3e/fursor#第一次打开">第一次打开</a></span><span>灵感和手感来自 X 上的 <a href="https://x.com/bitan_builds" rel="noopener" target="_blank">Bitan</a></span></footer>
+<script type="module" src="main.js"></script></body></html>

@@ -1,0 +1,29 @@
+@font-face{font-family:Big;src:url(i/big.woff) format("woff");font-display:swap}
+:root{--ink:#111;--blue:#2B5BE0;color-scheme:light}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}html,body{height:100%}
+body{background:#fff;color:var(--ink);font:500 17px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+/* 真的那只备好之前，先用系统的鼠标图顶上，同一只 */
+@media (hover:hover) and (pointer:fine){html,body,body *{cursor:url(i/cur.png) 4 122,auto!important;cursor:-webkit-image-set(url(i/cur.png) 1x,url(i/cur2.png) 2x) 4 122,auto!important;cursor:image-set(url(i/cur.png) 1x,url(i/cur2.png) 2x) 4 122,auto!important}}
+body.pet,body.pet *{cursor:none!important}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:4px;border-radius:16px}
+#layer{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none;z-index:50;background:transparent;color-scheme:light}
+#mute{position:absolute;right:22px;top:20px;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;z-index:9}#mute:hover{background:#f2f2f4}#mute svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none}#mute path:first-child{fill:currentColor}#mute .x,#mute[aria-pressed=false] .w{display:none}#mute[aria-pressed=false] .x{display:block}
+
+#top{position:relative;height:100svh;overflow:clip;text-align:center}#top>*{position:absolute}
+#fur{left:0;top:0;pointer-events:none;z-index:3}
+#flat{inset:0 0 auto 0;z-index:2;pointer-events:none}#flat b{position:absolute;font-family:Big;font-weight:400;line-height:1;white-space:pre;transform-origin:30% 90%}
+#flat .c.off{animation:off 1s forwards}@keyframes off{0%{transform:none;animation-timing-function:cubic-bezier(.2,.8,.4,1)}24%{transform:translate(-3%,-13%) rotate(-24deg);animation-timing-function:cubic-bezier(.6,0,1,.7)}100%{transform:translate(-30%,260%) rotate(-128deg)}}
+#lets button{position:absolute;z-index:4;border-radius:40px;touch-action:none}
+#who{transform:translate(-50%,-100%) scale(.6);opacity:0;background:var(--ink);color:#fff;border-radius:18px;padding:10px 16px;font:400 18px/1 Big,"PingFang SC",sans-serif;white-space:nowrap;transition:transform .3s cubic-bezier(.3,1.9,.5,1),opacity .12s;pointer-events:none;z-index:6}#who.on{transform:translate(-50%,-100%);opacity:1}
+#top p{left:0;right:0;font-size:clamp(17px,1.5vw,25px);padding:0 20px}
+.file{left:0;top:0;width:104px;display:grid;justify-items:center;gap:5px;will-change:transform;touch-action:none;z-index:7}.file img{width:92px;height:92px;display:block;-webkit-user-drag:none;transition:filter .12s}.file span{font-size:14px;line-height:1;padding:4px 8px;border-radius:6px;transition:background .12s,color .12s;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff,0 0 4px #fff}
+#file.held{z-index:12}#file.held img{filter:brightness(.86) drop-shadow(0 16px 16px rgba(0,0,0,.22))}#file.held span{background:var(--blue);color:#fff;text-shadow:none}
+#ghost{opacity:0;z-index:1}#ghost.on{opacity:.24}
+.btn{left:50%;translate:-50% 0;white-space:nowrap;display:inline-flex;align-items:center;height:62px;padding:0 34px;border-radius:31px;background:var(--ink);color:#fff;font:400 21px/1 Big,"PingFang SC",sans-serif;text-decoration:none;transition:transform .35s cubic-bezier(.3,1.9,.5,1),background .2s;z-index:8}
+.btn:hover,.btn.open{background:var(--blue);transform:scale(1.045)}.btn.open{transform:scale(1.18)}.btn:active{transform:scale(.95)}.btn.gulp{animation:gulp .5s}@keyframes gulp{20%{transform:scale(1.24,.76)}50%{transform:scale(.92,1.16)}75%{transform:scale(1.05,.96)}}
+footer{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:0 26px 22px;font-size:14px;color:#6b6b70;z-index:2}footer a{text-underline-offset:3px}
+@media (max-width:760px){#mute{right:12px;top:10px}footer{padding:0 18px max(14px,env(safe-area-inset-bottom));font-size:12px}.file{width:92px}.file img{width:78px;height:78px}.btn{height:56px;font-size:19px}#top p{font-size:16px}}
+@media (max-height:640px){.file img{width:64px;height:64px}}
+@media (max-width:760px){footer{flex-direction:column;align-items:center;gap:2px}}

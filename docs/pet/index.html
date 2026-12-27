@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Fursor</title><style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+#all{position:fixed;inset:0;transition:opacity .22s}#all.typing{opacity:.55}
+#c,#dot,#arrow,.fx{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+#dot{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:6px;box-sizing:border-box;background:#2B5BE0;border:2px solid #fff;opacity:0;z-index:2}
+#hot{position:absolute;left:0;top:0;width:32px;height:32px;margin:-16px 0 0 -16px;box-sizing:border-box;border:3px solid #2B5BE0;border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff;opacity:0;z-index:2;will-change:transform}
+.spot{position:absolute;left:0;top:0;opacity:0;will-change:transform;background:#0009}#hole{width:440px;height:440px;background:radial-gradient(circle,#0000 46%,#0009 69.5%)}
+#rule{position:absolute;left:0;top:0;box-sizing:border-box;border:1.5px solid #2B5BE0;background:#2B5BE01f;box-shadow:0 0 0 1px #fffc;opacity:0}
+.tag{position:absolute;left:0;top:0;font:600 13px/26px -apple-system,"PingFang SC";font-variant-numeric:tabular-nums;color:#111;background:#fff;border-radius:13px;padding:0 11px;white-space:nowrap;box-shadow:0 2px 8px #0004;opacity:0;z-index:4;will-change:transform}
+#chip{transition:opacity .16s;padding-left:6px}#chip i{display:inline-block;width:16px;height:16px;border-radius:8px;margin-right:7px;vertical-align:-3.5px;box-shadow:inset 0 0 0 1px #0002}
+.fx,#air{position:absolute;left:0;top:0;pointer-events:none}#air{z-index:3;overflow:visible;width:1px;height:1px}#air>g{display:none}#air.st .st,#air.ht .ht,#air.zz .zz{display:block}
+#air path{stroke:#fff;stroke-width:4;paint-order:stroke;stroke-linejoin:round}.st path{fill:#F4B62C}.ht path{fill:#F2B632}#air .sh{fill:none;stroke:#8a8a8a;stroke-width:1.8;stroke-linecap:round;filter:drop-shadow(0 0 1px #fff)}#air .zz path{fill:none;stroke:#1d1b1c;stroke-width:3;stroke-linecap:round}.zz g{opacity:0;animation:z 3s linear infinite;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}.zz g:nth-child(2){animation-delay:1s}.zz g:nth-child(3){animation-delay:2s}@keyframes z{0%{opacity:0;transform:translate(4px,0) scale(.4)}20%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(24px,-40px) scale(1.05)}}
+.fx{z-index:3;overflow:visible;width:1px;height:1px}
+</style></head><body><div class="spot" id="s1"></div><div class="spot" id="s2"></div><div class="spot" id="s3"></div><div class="spot" id="s4"></div><div class="spot" id="hole"></div><div id="rule"></div><div class="tag" id="wh"></div><div class="tag" id="chip"></div><div id="all"><canvas id="c"></canvas><div id="hot"></div><div id="dot"></div>
+<svg id="air"></svg><svg id="arrow" width="28" height="28" viewBox="0 0 30 30"><path d="M4 3l0 20 5.2-4.6 3.5 8 3.4-1.5-3.5-7.9 7-.4z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+</div><script type="module" src="src/app.js"></script></body></html>
