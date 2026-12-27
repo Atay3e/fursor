@@ -5,7 +5,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, touch=matchMed
 // ———— 鼠标上那只 ————
 let pet=null, want=null, sound=true, ac=null; const layer=k=>{ const f=document.createElement('iframe'); f.id='layer'; f.tabIndex=-1; f.setAttribute('aria-hidden','true'); f.src=`pet/index.html?kind=${k}`; document.body.append(f); return f; };
 const drop=p=>{ try{ p.f.contentDocument?.querySelector('#c')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); }catch{} p.f.remove(); };
-async function choose(k){ if(want===k) return; want=k; const f=layer(k), me={k,f,w:null}; let ok=false; cries(k);
+async function choose(k){ if(want===k) return; want=k; cries(k); if(pet?.w.P.wear){ const p=pet; if(await p.w.P.wear(k)){ p.k=k; cried=performance.now(); play('cry',0); hit(M.x,M.y,k); return; } if(want!==k) return; } const f=layer(k), me={k,f,w:null}; let ok=false;
   for(let i=0;i<1500;i++){ if(f.contentWindow?.READY&&f.contentWindow.P){ ok=true; break; } if(want!==k){ f.remove(); return; } await wait(20); } if(!ok||want!==k){ f.remove(); if(want===k) want=pet?.k||null; return; }
   const w=me.w=f.contentWindow, old=pet; w.P.hw(false); w.P.size(innerWidth<760?50:60); w.P.jump(M.x,M.y); for(const q of [w,old?.w]){ const r=q?.document.querySelector('#arrow'); if(r) r.style.visibility='hidden'; } pet=me; w.P.on(); if(old){ const t0=performance.now(), go=()=>{ if((w.A.size||0)<.4&&performance.now()-t0<900) return setTimeout(go,16); old.w.P.off(); setTimeout(()=>drop(old),320); }; go(); } document.body.classList.add('pet'); if(old){ cried=performance.now(); play('cry',0); hit(M.x,M.y,k); } }
 const send=(m,...a)=>{ if(pet) pet.w.P[m](...a); }, hot=t=>!!t?.closest?.('a,#mute,#file'); let hov=null;

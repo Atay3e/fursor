@@ -1,12 +1,12 @@
-// 猫咪光标 · 软件里的猫。骨架、姿势、画法和片子里是同一套（cat.js、render.js 等原样搬来），这里只管「真鼠标做了什么，猫就做什么」。
+// Fursor · 软件里的猫。骨架、姿势、画法和片子里是同一套（cat.js、render.js 等原样搬来），这里只管「真鼠标做了什么，猫就做什么」。
 import * as T from '../vendor/three.module.min.js';
 import {Stage,SE,CE} from './render.js'; import {CATS} from './coat.js'; import {loadMesh} from './load.js'; import {Cat,POSE,BASE,mixPose,rebase} from './cat.js'; import {ANIMALS} from './animals.js'; import {rig} from './body.js'; import {PETS} from './pets.js';
 const $=s=>document.querySelector(s), clamp=(x,a,b)=>x<a?a:x>b?b:x, ease=(d,k)=>1-Math.exp(-d*k), post=m=>window.webkit?.messageHandlers?.cat?.postMessage(m);
-const HERO=new URLSearchParams(location.search).has('hero'), KIND=new URLSearchParams(location.search).get('kind'), PET=ANIMALS[KIND]; if(PET){ rig(PET); rebase(); } // 换动物：?kind=名字
-const mesh=await loadMesh(PET?KIND:'cow'), st=new Stage($('#c'),mesh,PET); st.setCat(PET||CATS.cow); const FOOT=(PETS.find(p=>p.k===KIND)||PETS[0]).foot;
+const HERO=new URLSearchParams(location.search).has('hero'), ASK=new URLSearchParams(location.search).get('kind'); let KIND=ANIMALS[ASK]?ASK:'cow', PET=ANIMALS[KIND]; if(PET){ rig(PET); rebase(); } // 换动物：?kind=名字
+const footOf=k=>(PETS.find(p=>p.k===k)||PETS[0]).foot; let st=new Stage($('#c'),await loadMesh(KIND),PET), FOOT=footOf(KIND); st.setCat(PET||CATS.cow);
 const ROLE=new URLSearchParams(location.search).get('r'), VB=900; // cat：只画猫，画在自己那一小块正中，由外壳搬到鼠标那儿；fx：铺满屏幕，只画圈、爪印和工具；都不写：两样一起（自测用）
 const ox=()=>ROLE==='cat'?VB/2-ptr.x:0, oy=()=>ROLE==='cat'?VB/2-ptr.y:0;
-let S=56, BOX=0; const cat=new Cat(PET); cat.psi=.7;
+let S=56, BOX=0, cat=new Cat(PET); cat.psi=.7;
 const LIE=6.5;  // 停多久才趴下（秒）；对标是 4 秒，我们坐下以后先来一个小动作再睡
 const ptr={x:0,y:0,down:false}, A={mode:'off',loose:false,t:0,idle:0,size:0,sizeV:0,spin:0,tum:0,roll:0,dir:1,rev:[],vol:0,volT:-9,want:false,dot:0,hot:0,bar:0,press:0,typing:false,busy:false}, fx=[]; let now=0,last=null;
 const set=m=>{ if(A.mode!==m){ A.mode=m; A.t=0; } }, near=(a,b)=>a+Math.round((b-a)/(2*Math.PI))*2*Math.PI, side=()=>{ const k=Math.round(cat.psi/(2*Math.PI))*2*Math.PI; return k+clamp(cat.psi-k,-.85,.85); };
@@ -70,7 +70,7 @@ function shake(){ [A.mx??ptr.x,A.my??ptr.y].forEach((p,i)=>{ const a=ax[i]; if(a
     if((p-a.e)*a.d>=0){ if(p!==a.e){ a.te=now; a.p=[M.x,M.y]; } a.e=p; if(!a.w) a.w=[]; if(a.w.length<240) a.w.push([M.x,M.y,now]); if(now-(a.te??now)>.25) a.d=0; } else if((a.e-p)*a.d>12){ const L=Math.abs(a.e-a.s), T=Math.max(.016,(a.te??now)-a.t), V=L/T; a.p??=[M.x,M.y]; const o=a.o, ok=flat(a); a.w=(a.w||[]).filter(k=>k[2]>=(a.te??now)); a.w.push([M.x,M.y,now]); a.o=a.p; if(ok){ if(L>60&&V>1080) whips.push(now); else if(L>12&&L<170&&V>60) pets.push(now); if(L>50) turnback(a,i,L,V,T,o); } a.p=[M.x,M.y]; a.s=a.e; a.e=p; a.d=-a.d; a.t=a.te??now; a.te=now; } });
   while(whips.length&&now-whips[0]>1.15) whips.shift(); while(pets.length&&now-pets[0]>1.1) pets.shift(); }
 const jit={n:0,dup:0,j:0,v:0,x:null}; function jitter(){ if(jit.x!=null){ const vx=ptr.x-jit.x, vy=ptr.y-jit.y; if(jit.vx!=null&&Math.hypot(jit.vx,jit.vy)>3){ jit.n++; const s=Math.hypot(vx,vy); if(s<.2*Math.hypot(jit.vx,jit.vy)) jit.dup++; jit.j+=Math.hypot(vx-jit.vx,vy-jit.vy); jit.v+=s; } jit.vx=vx; jit.vy=vy; } jit.x=ptr.x; jit.y=ptr.y; }
-const dts=[],lag=[]; let cost=0; window.A=A; window.cat=cat; window.__peek=()=>[ptr.x,ptr.y,A.mode,(A.said||[]).splice(0)];
+const dts=[],lag=[]; let cost=0; window.A=A; Object.defineProperty(window,'cat',{get:()=>cat}); window.__peek=()=>[ptr.x,ptr.y,A.mode,(A.said||[]).splice(0)];
 // ———— 一圈、一个爪印 ————
 const NS='http://www.w3.org/2000/svg', PAW='M0 6C-9 6-14 14-12 20C-10 26-4 23 0 23C4 23 10 26 12 20C14 14 9 6 0 6z', TOE=[[-15,3],[-6,-6],[6,-6],[15,3]];
 function mk(html,x,y,k,a=0){ if(ROLE==='cat') return; const e=document.createElementNS(NS,'svg'); e.setAttribute('class','fx'); e.innerHTML=html; $('#all').append(e); fx.push({e,x,y,k,a,t:0}); }
@@ -85,6 +85,12 @@ const PRINT={ paw:`<path d="${PAW}"/>${TOE.map(([x,y])=>`<ellipse cx="${x}" cy="
   dot:'<ellipse cx="0" cy="13" rx="9.500" ry="8.500"/><circle cx="-13" cy="0" r="4.600"/><circle cx="0" cy="-6" r="5.200"/><circle cx="13" cy="0" r="4.600"/>' };
 const stamp=(x,y,f)=>mk(`<g fill="#fff" stroke="#2B5BE0" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${PRINT[f]||PRINT.paw}</g>`,x,y,'paw',cat.psi>0?14:-14);
 P.hit=splash;
+// 换一只：画布和网页都不重开，只换身体、毛色和骨架。新的在后台备好才换上，备的时候老的照常跑；连着点只认最后一下。换上了回 true
+let wearN=0; P.wear=async k=>{ const me=++wearN; if(k===KIND){ post('worn:'+k); return true; } const Q=ANIMALS[k], rigTo=a=>{ rig(a); rebase(); }; let s=null;
+  try{ const m=await loadMesh(k); if(me!==wearN) return false; let c; rigTo(Q); try{ s=new Stage(null,m,Q,{from:st}); s.setCat(Q||CATS.cow); c=new Cat(Q); } finally{ rigTo(PET); }
+    await s.warm(); if(me!==wearN){ s.dispose(); return false; }
+    const old=st, busy=!['off','arrow','bye'].includes(A.mode); if(busy){ home(); set('free'); } Object.assign(A,{stars:false,whirl:null,tum:0,roll:0,acc:0,glad:0,rec:0,br:0,land:0,nap:false,slept:false,idle:0,dice:null,act:null}); c.psi=cat.psi; rigTo(Q); PET=Q; KIND=k; FOOT=footOf(k); st=s; cat=c; old.dispose(); resize(S); if(busy){ A.pop=true; A.size=Math.min(A.size,.5); A.sizeV=4; A.hello=.9; run(); }
+    post('worn:'+k); return true; } catch(e){ s?.dispose?.(); post('unworn:'+k); return false; } };
 function tools(dt){
   A.sp=(A.sp||0)+((A.spot&&A.want?1:0)-(A.sp||0))*ease(dt,14); const sp=A.sp<.004?0:A.sp;
   if(sp||A.sp0){ A.sp0=sp; const W=innerWidth,H=innerHeight,x=Math.round(M.x-220),y=Math.round(M.y-220), b=[[0,0,W,Math.max(0,y)],[0,y+440,W,Math.max(0,H-y-440)],[0,Math.max(0,y),Math.max(0,x),0],[x+440,Math.max(0,y),Math.max(0,W-x-440),0]], h=Math.min(H,y+440)-Math.max(0,y); b[2][3]=b[3][3]=h;
@@ -158,6 +164,7 @@ function step(dt){ now+=dt; A.t+=dt; let pose=POSE.stand(),o={}; const v=cat.spd
   if(A.mode==='ball'){ pose=POSE.ball(A.tum); o.psi=near(-1.15,cat.psi); o.turn=14; const r=Math.min(A.roll,(9+A.roll*3)*dt,16*dt); A.roll-=r; A.tum+=r; A.roll=Math.min(A.roll,5);
     if(now-A.wheelT>.13&&A.roll<.4){ const T=2*Math.PI,to=Math.ceil((A.tum-.25)/T)*T,d=to-A.tum; A.tum+=Math.min(Math.max(0,d),dt*Math.max(2.4,Math.min(12,d*7))); if(d<.35){ cat.p.tum=A.tum-to; cat.v.tum=1.5; A.tum=0; A.roll=0; A.acc=0; pose=POSE.stand(); set('free'); cat.kick(3); } } }
   else if(now-(A.wheelT??-9)>.3){ A.acc=0; A.roll=0; }
+  if(HERO){ const w=A.mode==='chase'?S*.62:0; if(w!==A.side){ const c=$('#c').style; c.transition='translate .35s'; c.translate=w+'px'; A.side=w; } }
   if(A.mode==='chase'){ pose=POSE.chase(); A.spin-=dt*(7.5+1.2*Math.sin(A.t*2.3)); o.psi=A.spin; o.turn=24; }
   // 甩晕的一整段，时间照对标：转两圈半（越转越慢，第二圈眼睛才花）→ 往前一栽、往后一仰 → 倒下，星星这时才出来 → 四脚朝天 0.9 秒 → 翻起来甩甩头 → 去追
   if(A.mode==='dizzy'){ const t=A.t, q=(a,b)=>{ const x=clamp((t-a)/(b-a),0,1); return x*x*(3-2*x); }; A.stars=t>1.56&&t<2.82; const D=t>.40?1:0;
@@ -204,7 +211,7 @@ for(const k of ['at','jump','down','up','wheel','vol','hover','typing','busy','s
 function fxFrame(t){ if(last==null) last=t; const dt=clamp((t-last)/1000,.001,.05); last=t; now+=dt; feedback(dt); if(A.want&&(fx.length||A.spot||A.sp0||A.ruler||A.chip>now-.3||A.chipOn)) run(); else last=null; }
 function frame(t){ raf=0; if(ROLE==='fx') return fxFrame(t); if(A.mode==='off'){ last=null; return; } if(last==null){ last=t; run(); return; } let dt=(t-last)/1000;
   // 坐着不动降到一半，睡着了再降一半：省电
-  const calm=A.mode==='free'&&!fx.length&&!A.call&&!(A.chip>now-.3)&&!ptr.down&&Math.abs((A.sp||0)-(A.spot?1:0))<.01&&A.size>.98&&cat.spd<.02&&A.dot===A.dot; const every=calm&&A.idle>LIE+3.5?4:calm&&A.idle>LIE+1?2:1; last=t; if(every>1&&!A.full) nap=setTimeout(run,every===4?75:20); else run();
+  const calm=A.mode==='free'&&!fx.length&&!A.call&&!(A.chip>now-.3)&&!ptr.down&&Math.abs((A.sp||0)-(A.spot?1:0))<.01&&A.size>.98&&cat.spd<.02&&A.dot===A.dot; const still=HERO&&A.idle>.9&&A.act==null&&Math.abs((A.eye?.[0]||0)-(A.e0||0))+Math.abs((A.eye?.[1]||0)-(A.e1||0))<.02; const every=calm&&A.idle>LIE+3.5?4:calm&&(still||A.idle>LIE+1)?2:1; last=t; if(every>1&&!A.full) nap=setTimeout(run,every===4?75:20); else run();
   if(every===1) dts.push(dt*1000); if(dts.length>3600) dts.shift(); const c0=performance.now(); aim(); dt=clamp(dt,.001,.25); const n=Math.ceil(dt/.034); for(let i=0;i<Math.min(n,4);i++) step(Math.min(.034,dt/n)); if(A.mode!=='off'){ feedback(dt); draw(); jitter(); } if(A.sent){ lag.push(Date.now()-A.sent); A.sent=0; } cost+=performance.now()-c0; if(t-beat>400){ beat=t; post('beat'); } }
 // 第一次画会卡一两秒（显卡要先编译画法），所以藏箭头之前先在画面外画两遍热身
 { if(ROLE!=='fx'){ const s=A.size; A.size=1; for(let i=0;i<2;i++){ cat.target(POSE.stand()); cat.update(.016,0,0,{}); draw(); } const g=st.r.getContext(); g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4)); st.clear(); A.size=s; cat.first=true; $('#arrow').style.opacity=0; } }
