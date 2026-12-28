@@ -15,7 +15,9 @@ Apple 芯片，macOS 14 或更新，15 MB。
 - 拖文件时用两只前爪推，滚轮一滚就团成球。
 - 猫狗用跑的，小龙、猫头鹰、鹦鹉和蝙蝠会飞；叫声和脚印跟着动物走。
 - 顺手带了取色、量尺寸、聚光灯和计时。
-- 不联网，不要任何系统权限。
+- 电脑忙、正在开软件的时候，它会坐好转圈等着。
+- 有新版会告诉你，点一下就更新。
+- 不要任何系统权限。只在检查更新时联网，去 GitHub 看一眼版本号，不传任何东西；设置里可以关掉。
 
 ## 第一次打开
 
@@ -34,7 +36,7 @@ Fursor 没有买苹果的开发者签名，第一次打开时 Mac 会拦一下�
 
 ## English
 
-Fursor swaps your Mac pointer for one of 32 little animals. Free, offline, no permissions needed. Apple silicon, macOS 14 or later. The idea and the feel of the motion come from [Cat cursor](https://www.catcursor.space) by [Bitan](https://x.com/bitan_builds); the animals, code and sounds here were made from scratch.
+Fursor swaps your Mac pointer for one of 32 little animals. Free, no permissions needed; it only goes online to check GitHub for a new version. Apple silicon, macOS 14 or later. The idea and the feel of the motion come from [Cat cursor](https://www.catcursor.space) by [Bitan](https://x.com/bitan_builds); the animals, code and sounds here were made from scratch.
 
 ---
 

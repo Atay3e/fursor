@@ -1,6 +1,6 @@
 // Fursor · 软件里的猫。骨架、姿势、画法和片子里是同一套（cat.js、render.js 等原样搬来），这里只管「真鼠标做了什么，猫就做什么」。
 import * as T from '../vendor/three.module.min.js';
-import {Stage,SE,CE} from './render.js'; import {CATS} from './coat.js'; import {loadMesh} from './load.js'; import {Cat,POSE,BASE,mixPose,rebase} from './cat.js'; import {ANIMALS} from './animals.js'; import {rig} from './body.js'; import {PETS} from './pets.js';
+import {Stage,SE,CE} from './render.js'; import {CATS} from './coat.js'; import {loadMesh} from './load.js'; import {Cat,POSE,BASE,mixPose,rebase} from './cat.js'; import {ANIMALS} from './animals.js'; import {rig} from './body.js'; import {PETS} from './pets.js'; import {Stock,dress} from './stock.js'; import {Ring} from './ring.js';
 const $=s=>document.querySelector(s), clamp=(x,a,b)=>x<a?a:x>b?b:x, ease=(d,k)=>1-Math.exp(-d*k), post=m=>window.webkit?.messageHandlers?.cat?.postMessage(m);
 const HERO=new URLSearchParams(location.search).has('hero'), ASK=new URLSearchParams(location.search).get('kind'); let KIND=ANIMALS[ASK]?ASK:'cow', PET=ANIMALS[KIND]; if(PET){ rig(PET); rebase(); } // 换动物：?kind=名字
 const footOf=k=>(PETS.find(p=>p.k===k)||PETS[0]).foot; let st=new Stage($('#c'),await loadMesh(KIND),PET), FOOT=footOf(KIND); st.setCat(PET||CATS.cow);
@@ -20,12 +20,12 @@ window.P={
   down(x,y,b=0){ if(!A.want) return; A.mx=x; A.my=y; ptr.down=true; A.x0=x; A.y0=y; A.btn=b; if(A.ruler) A.rect=[x,y]; if(A.mode==='dizzy'||A.ruler) return; if(A.mode==='pet'||A.pin) home(); wake(); set('tap'); A.t=0; A.hitDone=false; },
   up(x,y){ if(!ptr.down) return; A.mx=x; A.my=y; ptr.down=false; if(A.mode==='push') set('free'); },
   wheel(d){ if(!A.want||ptr.down||A.mode==='dizzy') return; if(A.mode==='pet'||A.pin) home(); A.wheelT=now; A.acc=(A.acc||0)+Math.abs(d); if(Math.abs(d)>.5) A.dir=d<0?1:-1; A.roll+=Math.abs(d)/(S*.36); if(A.acc>14){ wake(); if(A.mode!=='ball'){ set('ball'); A.tum=0; } } },
-  vol(v){ A.vol=v; A.volT=now; wake(); if(['free','chase','vol'].includes(A.mode)) set('vol'); },
+  vol(v){ A.vol=v; A.volT=now; wake(); if(['free','chase','load','vol'].includes(A.mode)) set('vol'); },
   hover(k){ A.kind=k; }, hw(b){ A.hw=b; }, // hw：准点由系统光标自己画，这边就不画了
    typing(b){ A.typing=b; }, busy(b){ A.busy=b; },
   size(s){ A.base=s; A.call=0; A.goal=1; if(A.size>1||S!==s) resize(s); if(A.size) A.size=1; },
   // —— 实用功能 ——
-  spot(b){ A.spot=b; }, ruler(b){ A.ruler=b; A.rect=null; }, chip(hex){ $('#chip').innerHTML='<i></i>'; $('#chip i').style.background=hex; $('#chip').append(hex); A.chip=now+2.4; },
+  spot(b){ A.spot=b; }, ruler(b){ A.ruler=b; A.rect=null; }, say(t,s=3){ $('#chip').textContent=t; A.chip=now+s; }, chip(hex){ $('#chip').innerHTML='<i></i>'; $('#chip i').style.background=hex; $('#chip').append(hex); A.chip=now+2.4; },
   call(){ if(!A.want||A.size<.5) return; wake(); if(!A.call){ const b=S; A.base=b; resize(b*2); A.size*=.5; A.goal=1; } A.call=now+3.6; }, quiet(){ if(A.call) A.call=Math.min(A.call,now); }, on(){ A.want=true; wake(); set('arrow'); A.size=0; A.sizeV=0; cat.first=true; A.sp=0; run(); }, off(){ A.want=false; set('bye'); },
   stats(){ const a=[...dts].sort((x,y)=>x-y); dts.length=0; const n=a.length||1; return JSON.stringify({n:a.length,avg:a.reduce((x,y)=>x+y,0)/n,p95:a[Math.floor(n*.95)]||0,max:a[n-1]||0,mode:A.mode,cpu:cost/n,lag:lag.splice(0).sort((x,y)=>x-y).filter((_,i,l)=>i===l.length>>1||i===Math.floor(l.length*.95)),c:cost=0,moved:jit.n,dup:jit.dup,shake:+(jit.j/(jit.v||1)).toFixed(3),z:jit.n=jit.dup=jit.j=jit.v=0}); } };
 // 鼠标位置是外壳一份份送来的，到得有早有晚：直接用，就会这一帧没动、下一帧跳两步。
@@ -65,7 +65,7 @@ const gone=()=>{ const p=A.pin; return Math.hypot(M.x-p.x,M.y-p.y)>p.L*.8+40; },
 /* 这一趟是不是真的折返：从上一个头到这一个头拉一条直线，中间鼓出去太多就是在绕圈，不算甩 */
 const FLAT=.32, flat=a=>{ const o=a.o||a.o0,q=a.p,w=a.w; if(!o||!w) return true; const dx=q[0]-o[0],dy=q[1]-o[1],L=Math.hypot(dx,dy)||1; let h=0; for(let k=0;k<w.length&&w[k][2]<=(a.te??now);k++) h=Math.max(h,Math.abs((w[k][0]-o[0])*dy-(w[k][1]-o[1])*dx)/L); return h<L*(a.o?FLAT:.1); };
 function turnback(a,i,L,V,T,o){ const q=a.p; A.sw=L>50&&V>450&&T<.62?(now-(A.hold||-9)<.65?(A.sw||0)+1:1):0; if(!A.sw){ if(A.pin) home(); return; } A.hold=now;
-  if(A.sw>=2&&o&&['free','chase','vol'].includes(A.mode)&&!ptr.down&&!A.ruler){ const x=(q[0]+o[0])/2,y=(q[1]+o[1])/2,was=A.pin; A.wind=A.fast0=0; A.pin={x,y,dx:q[0]-x,dy:q[1]-y,L,in:was?.in||0,f:i===0&&T>.36?-Math.sign(q[0]-x):was?.f||0}; if(!was?.in) A.pin.f=0; post(`pin:${x}:${y}:${A.pin.dx}:${A.pin.dy}:${A.pin.f}`); } }
+  if(A.sw>=2&&o&&['free','chase','load','vol'].includes(A.mode)&&!ptr.down&&!A.ruler){ const x=(q[0]+o[0])/2,y=(q[1]+o[1])/2,was=A.pin; A.wind=A.fast0=0; A.pin={x,y,dx:q[0]-x,dy:q[1]-y,L,in:was?.in||0,f:i===0&&T>.36?-Math.sign(q[0]-x):was?.f||0}; if(!was?.in) A.pin.f=0; post(`pin:${x}:${y}:${A.pin.dx}:${A.pin.dy}:${A.pin.f}`); } }
 function shake(){ [A.mx??ptr.x,A.my??ptr.y].forEach((p,i)=>{ const a=ax[i]; if(a.e==null){ a.e=a.s=p; a.d=0; a.t=now; return; } if(!a.d){ if(Math.abs(p-a.e)>12){ a.d=Math.sign(p-a.e); a.t=now; a.s=a.e; a.o=null; a.o0=a.r||[M.x,M.y]; a.p=[M.x,M.y]; a.w=[[M.x,M.y,now]]; a.te=now; a.e=p; } else if(now-(a.rt??-9)>.1){ a.r=[M.x,M.y]; a.rt=now; } return; }
     if((p-a.e)*a.d>=0){ if(p!==a.e){ a.te=now; a.p=[M.x,M.y]; } a.e=p; if(!a.w) a.w=[]; if(a.w.length<240) a.w.push([M.x,M.y,now]); if(now-(a.te??now)>.25) a.d=0; } else if((a.e-p)*a.d>12){ const L=Math.abs(a.e-a.s), T=Math.max(.016,(a.te??now)-a.t), V=L/T; a.p??=[M.x,M.y]; const o=a.o, ok=flat(a); a.w=(a.w||[]).filter(k=>k[2]>=(a.te??now)); a.w.push([M.x,M.y,now]); a.o=a.p; if(ok){ if(L>60&&V>1080) whips.push(now); else if(L>12&&L<170&&V>60) pets.push(now); if(L>50) turnback(a,i,L,V,T,o); } a.p=[M.x,M.y]; a.s=a.e; a.e=p; a.d=-a.d; a.t=a.te??now; a.te=now; } });
   while(whips.length&&now-whips[0]>1.15) whips.shift(); while(pets.length&&now-pets[0]>1.1) pets.shift(); }
@@ -86,11 +86,14 @@ const PRINT={ paw:`<path d="${PAW}"/>${TOE.map(([x,y])=>`<ellipse cx="${x}" cy="
 const stamp=(x,y,f)=>mk(`<g fill="#fff" stroke="#2B5BE0" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${PRINT[f]||PRINT.paw}</g>`,x,y,'paw',cat.psi>0?14:-14);
 P.hit=splash;
 // 换一只：画布和网页都不重开，只换身体、毛色和骨架。新的在后台备好才换上，备的时候老的照常跑；连着点只认最后一下。换上了回 true
-let wearN=0; P.wear=async k=>{ const me=++wearN; if(k===KIND){ post('worn:'+k); return true; } const Q=ANIMALS[k], rigTo=a=>{ rig(a); rebase(); }; let s=null;
-  try{ const m=await loadMesh(k); if(me!==wearN) return false; let c; rigTo(Q); try{ s=new Stage(null,m,Q,{from:st}); s.setCat(Q||CATS.cow); c=new Cat(Q); } finally{ rigTo(PET); }
-    await s.warm(); if(me!==wearN){ s.dispose(); return false; }
-    const old=st, busy=!['off','arrow','bye'].includes(A.mode); if(busy){ home(); set('free'); } Object.assign(A,{stars:false,whirl:null,tum:0,roll:0,acc:0,glad:0,rec:0,br:0,land:0,nap:false,slept:false,idle:0,dice:null,act:null}); c.psi=cat.psi; rigTo(Q); PET=Q; KIND=k; FOOT=footOf(k); st=s; cat=c; old.dispose(); resize(S); if(busy){ A.pop=true; A.size=Math.min(A.size,.5); A.sizeV=4; A.hello=.9; run(); }
-    post('worn:'+k); return true; } catch(e){ s?.dispose?.(); post('unworn:'+k); return false; } };
+const stock=new Stock(()=>({k:KIND,A:PET,st}),HERO?5:4); stock.put(KIND,st);
+// 先备着：等鼠标停下来再动手，不和正在跑的抢
+const soon=[]; let soonT=0; const later=()=>{ clearTimeout(soonT); soonT=0; if(!soon.length) return; if(A.want&&!HERO&&A.mode!=='off'&&(A.stillT||0)<.25&&raf){ soonT=setTimeout(later,160); return; } const k=soon.shift(); stock.get(k).catch(()=>{}).then(()=>{ soonT=setTimeout(later,60); }); };
+P.now=()=>now; P.ready=k=>stock.get(k).then(()=>true,()=>false); P.prep=k=>{ if(!PETS.some(p=>p.k===k)||stock.has(k)||soon.includes(k)) return; soon.push(k); while(soon.length>3) soon.shift(); if(!soonT) soonT=setTimeout(later,60); };
+let wearN=0; P.wear=async k=>{ const me=++wearN; soon.length=0; if(k===KIND){ A.swap=0; post('worn:'+k); return true; } if(!stock.has(k)) A.swap=now+.22; if(A.mode!=='off') run();
+  try{ const s=await stock.get(k); if(me!==wearN) return false; const Q=ANIMALS[k]; dress(Q); const c=new Cat(Q);
+    const busy=!['off','arrow','bye'].includes(A.mode); if(busy){ home(); set('free'); } Object.assign(A,{swap:0,stars:false,whirl:null,tum:0,roll:0,acc:0,glad:0,rec:0,br:0,land:0,nap:false,slept:false,idle:0,dice:null,act:null}); c.psi=cat.psi; PET=Q; KIND=k; FOOT=footOf(k); st=s; cat=c; resize(S); if(busy){ A.pop=true; A.size=Math.min(A.size,.5); A.sizeV=4; A.hello=.9; run(); }
+    stock.trim(); post('worn:'+k); return true; } catch(e){ if(me===wearN) A.swap=0; post('unworn:'+k); return false; } };
 function tools(dt){
   A.sp=(A.sp||0)+((A.spot&&A.want?1:0)-(A.sp||0))*ease(dt,14); const sp=A.sp<.004?0:A.sp;
   if(sp||A.sp0){ A.sp0=sp; const W=innerWidth,H=innerHeight,x=Math.round(M.x-220),y=Math.round(M.y-220), b=[[0,0,W,Math.max(0,y)],[0,y+440,W,Math.max(0,H-y-440)],[0,Math.max(0,y),Math.max(0,x),0],[x+440,Math.max(0,y),Math.max(0,W-x-440),0]], h=Math.min(H,y+440)-Math.max(0,y); b[2][3]=b[3][3]=h;
@@ -116,7 +119,7 @@ function feedback(dt){
 // 趴下：先矮下去，再一点点蜷起来
 const lie=()=>{ const s=x=>{x=clamp(x,0,1);return x*x*(3-2*x);}, k=s((A.idle-LIE)/.75); return mixPose({...POSE.sit(),open:0},POSE.sleep(),k); };
 function step(dt){ now+=dt; A.t+=dt; let pose=POSE.stand(),o={}; const v=cat.spd, moving=v>(A.mv?.14:.3); A.mv=moving; // 进和出用两个数，免得在边上来回跳
-  A.ms=(A.ms||0)+(Math.hypot(M.x-(A.lx??M.x),M.y-(A.ly??M.y))/dt-(A.ms||0))*ease(dt,45); A.stillT=Math.abs(M.x-(A.lx??M.x))+Math.abs(M.y-(A.ly??M.y))>.5?0:(A.stillT||0)+dt; shake(); const can=!A.call&&!ptr.down&&!A.ruler&&['free','chase','vol'].includes(A.mode); if(!can) A.dz=0; else if(whips.length>=5&&!A.dz) A.dz=now+.28;
+  A.ms=(A.ms||0)+(Math.hypot(M.x-(A.lx??M.x),M.y-(A.ly??M.y))/dt-(A.ms||0))*ease(dt,45); A.stillT=Math.abs(M.x-(A.lx??M.x))+Math.abs(M.y-(A.ly??M.y))>.5?0:(A.stillT||0)+dt; shake(); const can=!A.call&&!ptr.down&&!A.ruler&&['free','chase','load','vol'].includes(A.mode); if(!can) A.dz=0; else if(whips.length>=5&&!A.dz) A.dz=now+.28;
   if(can&&A.dz&&now>=A.dz){ set('dizzy'); whips.length=0; A.dz=0; A.psi0=cat.psi; leave(); say('dizzy'); }
   else if(A.wind){ if(!A.pin||!can) home(); else if(now>=A.wind) leap(); }
   else if(A.pin&&!A.dz&&!A.loose){ const far=gapM()>2.7*S; if(!far){ if(A.stillT>.33||now-A.hold>.65) home(); } else if(gone()||now-A.hold>.2){ A.fast0||=now; if(A.ms<1300||now-A.fast0>.14) wind(); } else A.fast0=0; }
@@ -129,9 +132,12 @@ function step(dt){ now+=dt; A.t+=dt; let pose=POSE.stand(),o={}; const v=cat.spd
   // 停着的时候尾巴慢慢扫一下、耳朵抖一下，不是一张图
   if(now>(A.fkT??1)){ A.fkT=now+2.6+Math.random()*2.4; A.fk0=now; A.fkS=Math.random()<.5?-1:1; } { const u=clamp((now-(A.fk0??-9))/1.5,0,1), e=Math.sin(u*Math.PI); cat.fk=A.fkS*Math.sin(u*Math.PI*2)*e*1.5||0; } if(now>(A.earT??2)){ A.earT=now+1.6+Math.random()*3; A.ear0=now; } o.twitch=A.mode==='free'&&now-(A.ear0??-9)<.16;
   if(A.mode==='arrow'&&A.t>.30){ set('free'); A.pop=true; A.hello=1.15; }
-  if(A.mode==='bye'){ A.pop=false; A.size+=(0-A.size)*ease(dt,18); if(A.size<.03){ A.size=0; set('off'); A.dot=A.hot=0; $('#dot').style.opacity=$('#hot').style.opacity=0; for(const f of fx) f.e.remove(); fx.length=0; st.clear(); AIR.setAttribute('class',''); airOn=''; for(const n of ['purr','roll','snore']) post('l:'+n+':0'); A.loose=false; $('#arrow').style.opacity=0; A.sp=0; A.sp0=0; A.chip=0; A.rect=null; for(const e of document.querySelectorAll('.spot,.tag,#rule')) e.style.opacity=0; if(A.call){ resize(A.base); A.call=0; A.goal=1; } A.gone=true; post('gone'); return; } }
-  if(A.call){ if(now<A.call){ A.idle=0; A.vol=1; A.volT=now; if(['free','chase'].includes(A.mode)) set('vol'); } else { A.goal=.5; if(A.size<.53){ resize(A.base); A.size=1; A.sizeV=0; A.goal=1; A.call=0; } } }
-  if(A.mode==='chase'&&(moving||A.t>(A.busy?6:2.6))){ A.chased=now; set('free'); }
+  if(A.mode==='bye'){ A.pop=false; A.size+=(0-A.size)*ease(dt,18); if(A.size<.03){ A.size=0; set('off'); A.dot=A.hot=0; $('#dot').style.opacity=$('#hot').style.opacity=0; for(const f of fx) f.e.remove(); fx.length=0; st.clear(); AIR.setAttribute('class',''); airOn=''; A.ld=0; RING.g.style.display='none'; for(const n of ['purr','roll','snore']) post('l:'+n+':0'); A.loose=false; $('#arrow').style.opacity=0; A.sp=0; A.sp0=0; A.chip=0; A.rect=null; for(const e of document.querySelectorAll('.spot,.tag,#rule')) e.style.opacity=0; if(A.call){ resize(A.base); A.call=0; A.goal=1; } A.gone=true; post('gone'); return; } }
+  if(A.call){ if(now<A.call){ A.idle=0; A.vol=1; A.volT=now; if(['free','chase','load'].includes(A.mode)) set('vol'); } else { A.goal=.5; if(A.size<.53){ resize(A.base); A.size=1; A.sizeV=0; A.goal=1; A.call=0; } } }
+  { // 加载：电脑忙、正在开软件、要换的那只还没备好，就坐好转圈等着；一动就跟上
+    const wait=A.busy||(A.swap&&now>A.swap); if(wait&&A.want&&A.mode==='free'&&!moving&&!A.pin&&!A.wind&&!A.lp&&!ptr.down&&!A.typing&&!A.call&&(A.stillT>.9||A.swap)){ if(A.slept) cat.kick(-4); set('load'); A.slept=false; }
+    if(A.mode==='load'&&(moving||ptr.down||!(wait||A.demo>now)&&A.t>1.1)){ set('free'); A.idle=0; A.demo=0; } if(A.mode==='load') A.idle=Math.min(A.idle,1); A.ld=clamp((A.ld||0)+dt*(A.mode==='load'&&A.t>.18?6:-9),0,1); }
+  if(A.mode==='chase'&&(moving||A.t>2.6)){ A.chased=now; set('free'); }
   A.hello=Math.max(0,(A.hello||0)-dt);
   if(A.mode==='free'){
     // 跑得越快身子压得越低、尾巴越往后拉平；急停先蹬住半秒，再松下来
@@ -148,7 +154,7 @@ function step(dt){ now+=dt; A.t+=dt; let pose=POSE.stand(),o={}; const v=cat.spd
       // 洗脸、东张西望、伸懒腰，抽一个；抽到的和上回一样就换下一个
       if(A.act==null&&A.idle>2.4){ A.act=Math.floor(A.dice*4)%4; if(A.act===A.act0) A.act=(A.act+1)%4; A.act0=A.act; } const u=A.idle-2.6, sm=(a,b)=>{ const x=clamp((u-a)/(b-a),0,1); return x*x*(3-2*x); };
       if(u>0&&A.idle<LIE-.6&&!A.busy){ if(A.act===1&&u<2.5) pose=mixPose(POSE.sit(),POSE.groom(u),Math.min(sm(0,.25),1-sm(2.2,2.5))); else if(A.act===2){ const l=.60*(sm(.1,.3)-2*sm(1.0,1.2)+sm(1.9,2.1)); pose={...pose,hdy:l,hdr:-.12*l,ear:.2,pup:.95}; } else if(A.act===3&&u<1.9){ pose=mixPose(POSE.sit(),POSE.stretch(),Math.min(sm(0,.35),1-sm(1.4,1.85))); o.snap=11; } }
-      if(((A.busy&&A.idle>2.4)||(A.act===0&&A.idle>2.6&&A.idle<3.2))&&now-(A.chased??-99)>40){ set('chase'); A.spin=cat.psi; } }
+      if(A.act===0&&A.idle>2.6&&A.idle<3.2&&!A.busy&&now-(A.chased??-99)>40){ set('chase'); A.spin=cat.psi; } }
     // 蓄力、腾空、落地
     if(A.wind){ pose=POSE.crouch(); o.snap=30; } else if(A.lp){ pose=mixPose(POSE.leap(),POSE.reach(),clamp((now-A.lp-.09)/.07,0,1)); o.snap=48; o.fast=60; A.br=0; } else if(A.land>0){ A.land-=dt; pose=mixPose(pose,POSE.brace(),clamp(A.land*8,0,1)); o.snap=26; }
     if(A.br>0){ A.br-=dt; pose=mixPose(pose,POSE.brace(),clamp(A.br*7,0,1)); o.snap=20; }
@@ -160,6 +166,7 @@ function step(dt){ now+=dt; A.t+=dt; let pose=POSE.stand(),o={}; const v=cat.spd
   else if(A.mode==='free'&&ptr.down&&Math.hypot(M.x-A.x0,M.y-A.y0)>6) set('push');
   if(A.mode==='pet'){ const dx=A.mx-A.petX; A.pa=(A.pa||0)+(clamp(dx/55,-1,1)-(A.pa||0))*ease(dt,12); pose=POSE.pet(A.pa,A.t); A.spin=(A.t<dt*1.5?cat.psi:A.spin)+dt*3.3*clamp(A.t*2.5,0,1); o.psi=A.spin; o.turn=16; H.th=cat.psi; H.om=0; H.s=0; /* 被轻晃时跟着手慢慢转圈 */ o.snap=18; if(!pets.length||now-pets.at(-1)>.55||Math.hypot(dx,A.my-ptr.y)>130) home(); }
   if(A.mode==='push') pose=POSE.push();
+  if(A.mode==='load'){ pose=POSE.load(A.t); o.psi=near(-.62,cat.psi); o.turn=12; o.snap=13; }
   if(A.mode==='vol'){ pose=POSE.meow(A.vol); if(v<.12) pose.mouth*=.62+.38*Math.abs(Math.sin(A.t*5)); if(now-A.volT>.75) set('free'); }
   if(A.mode==='ball'){ pose=POSE.ball(A.tum); o.psi=near(-1.15,cat.psi); o.turn=14; const r=Math.min(A.roll,(9+A.roll*3)*dt,16*dt); A.roll-=r; A.tum+=r; A.roll=Math.min(A.roll,5);
     if(now-A.wheelT>.13&&A.roll<.4){ const T=2*Math.PI,to=Math.ceil((A.tum-.25)/T)*T,d=to-A.tum; A.tum+=Math.min(Math.max(0,d),dt*Math.max(2.4,Math.min(12,d*7))); if(d<.35){ cat.p.tum=A.tum-to; cat.v.tum=1.5; A.tum=0; A.roll=0; A.acc=0; pose=POSE.stand(); set('free'); cat.kick(3); } } }
@@ -187,7 +194,7 @@ function step(dt){ now+=dt; A.t+=dt; let pose=POSE.stand(),o={}; const v=cat.spd
   if(HERO){ const e=A.eye&&A.mode==='free'&&!moving&&!A.nap?A.eye:[0,0]; A.e0=(A.e0||0)+(e[0]-(A.e0||0))*ease(dt,9); A.e1=(A.e1||0)+(e[1]-(A.e1||0))*ease(dt,9); if(Math.abs(A.e0)+Math.abs(A.e1)>.01) pose={...pose,hdy:(pose.hdy??0)+A.e0,hdp:(pose.hdp??0)+A.e1}; }
   if(!ROLE) follow(dt);
   // 身子朝着鼠标：鼠标越过身子才转，转得快但有个过程。横着跑时留一点脸给人看，不完全侧过去
-  { const on=!['dizzy','pet','ball','chase','tap'].includes(A.mode); if(on){ const d=wrap(B.th-H.th),top=(v>1?30:9)*dt; H.th+=clamp(d*(1-Math.exp(-dt*60)),-top,top); }
+  { const on=!['dizzy','pet','ball','chase','load','tap'].includes(A.mode); if(on){ const d=wrap(B.th-H.th),top=(v>1?30:9)*dt; H.th+=clamp(d*(1-Math.exp(-dt*60)),-top,top); }
     if(o.psi==null&&o.lock==null){ o.lock=H.th-.30*Math.sin(H.th); o.max=24; } o.vel=H.x==null?[0,0]:[(ptr.x-H.x)/dt/S,(ptr.y-H.y)/dt/(S*SE)]; H.x=ptr.x; H.y=ptr.y; }
   cat.target(pose); if(A.mode==='ball'){ cat.p.tum=A.tum; cat.v.tum=0; } cat.update(dt,HX()/S,HY()/(S*SE),o); A.st=cat.steps.splice(0);
   if(A.pop){ const n=((A.goal||1)-A.size)*340-A.sizeV*17; A.sizeV+=n*dt; A.size+=A.sizeV*dt; } }
@@ -196,9 +203,10 @@ function draw(){ st.clear(); const a=$('#arrow').style, near0=A.mode==='arrow'||
   let B=cat.boneM; const sc=A.size; if(Math.abs(sc-1)>.015){ const h=[HX()/S,0,HY()/(S*SE)], M=new T.Matrix4().makeTranslation(...h).multiply(new T.Matrix4().makeScale(sc,sc,sc)).multiply(new T.Matrix4().makeTranslation(-h[0],0,-h[2])); B=B.map(b=>M.clone().multiply(b)); }
   st.draw(B,BOX/2,BOX/2,S,v); $('#c').style.transform=`translate3d(${X+ox()}px,${Y+oy()}px,0)`; air(); }
 // 头顶上飘的：晕了转星星，摸它冒小心，睡着冒 Z（Z 用样式表自己动，睡着时不多费电）
-const AIR=$('#air'); let airOn=''; AIR.innerHTML='<g class="st">'+'<path d="M0-9L2.6-3 9-2.4 4.2 1.9 5.6 8.4 0 5-5.6 8.4-4.2 1.9-9-2.4-2.6-3z"/>'.repeat(5)+'</g><g class="ht">'+'<path d="M0 7C-9 1-8-7-3.6-7-1.4-7 0-5 0-4 0-5 1.4-7 3.6-7 8-7 9 1 0 7z"/>'.repeat(3)+['','M-3-9Q-7 0-3 9M-8-7Q-11 0-8 7'].slice(1).map(d=>`<path class="sh" d="${d}"/><path class="sh" d="${d}"/>`).join('')+'</g><g class="zz">'+'<g><path d="M-5-6H5L-5 6H5"/></g>'.repeat(3)+'</g>';
+const AIR=$('#air'), RING=new Ring($('#ring')); let airOn=''; AIR.innerHTML='<g class="st">'+'<path d="M0-9L2.6-3 9-2.4 4.2 1.9 5.6 8.4 0 5-5.6 8.4-4.2 1.9-9-2.4-2.6-3z"/>'.repeat(5)+'</g><g class="ht">'+'<path d="M0 7C-9 1-8-7-3.6-7-1.4-7 0-5 0-4 0-5 1.4-7 3.6-7 8-7 9 1 0 7z"/>'.repeat(3)+['','M-3-9Q-7 0-3 9M-8-7Q-11 0-8 7'].slice(1).map(d=>`<path class="sh" d="${d}"/><path class="sh" d="${d}"/>`).join('')+'</g><g class="zz">'+'<g><path d="M-5-6H5L-5 6H5"/></g>'.repeat(3)+'</g>';
 const STAR=[...AIR.querySelectorAll('.st path')], HEART=[...AIR.querySelectorAll('.ht path:not(.sh)')], WAG=[...AIR.querySelectorAll('.sh')];
-function air(){ const on=A.mode==='dizzy'&&A.stars?'st':A.mode==='pet'?'ht':A.slept&&A.idle>LIE+1.1?'zz':''; if(on!==airOn){ airOn=on; AIR.setAttribute('class',on); if(on==='zz') say('snore'); else if(A.snoring) say('snore',0); A.snoring=on==='zz'; } if(!on) return;
+function air(){ { const k=A.ld||0, g=RING.g.style; if(k>.01){ if(g.display!=='block') g.display='block'; RING.draw(st,cat.boneM[5],S,ox(),oy(),A.t,k*k*(3-2*k),KIND||"cow"); } else if(g.display!=='none') g.display='none'; }
+   const on=A.mode==='dizzy'&&A.stars?'st':A.mode==='pet'?'ht':A.slept&&A.idle>LIE+1.1?'zz':''; if(on!==airOn){ airOn=on; AIR.setAttribute('class',on); if(on==='zz') say('snore'); else if(A.snoring) say('snore',0); A.snoring=on==='zz'; } if(!on) return;
   const h=cat.wpt([cat.pt.head[0],cat.pt.head[1]+.30,cat.pt.head[2]]), k=S/56, x=h[0]*S+ox(), y=-(h[1]*CE-h[2]*SE)*S+oy(); AIR.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
   if(on==='st'){ const f=clamp((A.t-1.56)*6,0,1)*clamp((2.82-A.t)*8,0,1), Y=y-(-(Math.max(h[1],1.42)*CE-h[2]*SE)*S+oy()); STAR.forEach((e,i)=>{ const a=A.t*4.4+i*1.2566,z=Math.sin(a); e.setAttribute('transform',`translate(${((6+Math.cos(a)*22)*k).toFixed(1)} ${(-Y-9*k+z*8*k).toFixed(1)}) scale(${((.44+.10*z)*k*(.4+.6*f)).toFixed(3)}) rotate(${(Math.sin(A.t*3+i)*14).toFixed(0)})`); e.style.opacity=f; }); }
   // 小心从头顶两侧冒出来往上飘，不挡脸；身子两边各一道晃动的弧线
@@ -207,7 +215,7 @@ function air(){ const on=A.mode==='dizzy'&&A.stars?'st':A.mode==='pet'?'ht':A.sl
 let beat=0;
 let raf=0,nap=0; const run=()=>{ clearTimeout(nap); nap=0; if(!raf) raf=requestAnimationFrame(frame); };
 // 有动静就马上醒，不等这一觉睡完
-for(const k of ['at','jump','down','up','wheel','vol','hover','typing','busy','size','off','spot','ruler','chip','call','quiet']){ const f=P[k]; P[k]=(...a)=>{ f(...a); if(A.mode!=='off') run(); }; }
+for(const k of ['at','jump','down','up','wheel','vol','hover','typing','busy','size','off','spot','ruler','chip','say','call','quiet']){ const f=P[k]; P[k]=(...a)=>{ f(...a); if(A.mode!=='off') run(); }; }
 function fxFrame(t){ if(last==null) last=t; const dt=clamp((t-last)/1000,.001,.05); last=t; now+=dt; feedback(dt); if(A.want&&(fx.length||A.spot||A.sp0||A.ruler||A.chip>now-.3||A.chipOn)) run(); else last=null; }
 function frame(t){ raf=0; if(ROLE==='fx') return fxFrame(t); if(A.mode==='off'){ last=null; return; } if(last==null){ last=t; run(); return; } let dt=(t-last)/1000;
   // 坐着不动降到一半，睡着了再降一半：省电
@@ -217,7 +225,7 @@ function frame(t){ raf=0; if(ROLE==='fx') return fxFrame(t); if(A.mode==='off'){
 { if(ROLE!=='fx'){ const s=A.size; A.size=1; for(let i=0;i<2;i++){ cat.target(POSE.stand()); cat.update(.016,0,0,{}); draw(); } const g=st.r.getContext(); g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4)); st.clear(); A.size=s; cat.first=true; $('#arrow').style.opacity=0; } }
 if(ROLE==='fx'){ $('#c').remove(); $('#dot').style.display=$('#hot').style.display=$('#arrow').style.display=$('#air').style.display='none';
   // 这张网页不跑猫，只记住按下和松开
-  P.chip=hex=>{ $('#chip').innerHTML='<i></i>'; $('#chip i').style.background=hex; $('#chip').append(hex); A.chip=now+2.4; run(); };
+  P.chip=hex=>{ $('#chip').innerHTML='<i></i>'; $('#chip i').style.background=hex; $('#chip').append(hex); A.chip=now+2.4; run(); }; P.say=(t,s=3)=>{ $('#chip').textContent=t; A.chip=now+s; run(); };
   P.on=()=>{ A.want=true; A.mode='fx'; A.sp=0; }; P.off=()=>{ A.want=false; A.spot=false; A.rect=null; A.chip=0; for(const f of fx) f.e.remove(); fx.length=0; A.sp=A.sp0=0; for(const e of document.querySelectorAll('.spot,.tag,#rule')) e.style.opacity=0; };
   P.at=(x,y)=>{ hist.length=0; ptr.x=x; ptr.y=y; }; P.jump=P.at; P.call=P.size=P.vol=P.wheel=P.hw=P.hover=P.busy=P.typing=()=>{}; P.size=s=>{ S=s; };
   P.down=(x,y)=>{ if(!A.want) return; ptr.x=x; ptr.y=y; ptr.down=true; A.x0=x; A.y0=y; if(A.ruler) A.rect=[x,y]; run(); }; P.hit=(x,y,b,a,f)=>{ if(A.want){ splash(x,y,b,a,f); run(); } };

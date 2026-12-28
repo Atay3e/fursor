@@ -163,6 +163,8 @@ export const POSE={
   crouch:()=>({hy:-.17,hz:-.30,hp:-.06,sp3:.06,np:.20,hdp:-.02,ear:-.12,pup:1,tp:.80,tc:.05,fLw:1,fLx:-.13,fLy:.055,fLz:.60,fRw:1,fRx:.13,fRy:.055,fRz:.52,hotz:.5}),
   leap:()=>({hy:.17,hz:.10,hp:-.16,np:.24,hdp:.02,ear:-.4,pup:1,tp:.40,tc:.02,fLw:1,fLx:-.12,fLy:.30,fLz:.66,fRw:1,fRx:.12,fRy:.26,fRz:.56,hLw:1,hLx:-.14,hLy:.16,hLz:-.78,hRw:1,hRx:.14,hRy:.13,hRz:-.70,hotz:.44}),
   reach:()=>({hy:.06,hz:.06,hp:.10,np:.12,hdp:.04,ear:-.3,pup:1,tp:.62,tc:.04,fLw:1,fLx:-.11,fLy:.12,fLz:.84,fRw:1,fRx:.11,fRy:.09,fRz:.76,hLw:1,hLx:-.14,hLy:.12,hLz:-.58,hRw:1,hRx:.14,hRy:.09,hRz:-.48,hotz:.5}),
+  // 加载：坐好，仰着脸，头一会儿歪左一会儿歪右；3.2 秒一轮
+  load:(t=0)=>{ const a=Math.sin(t*Math.PI/1.6); return {...POSE.sit(),hdr:.30*Math.sign(a)*Math.min(1,Math.abs(a)*1.5),hdy:.10*a,hdp:-.13,pup:.95,ear:.12,tyc:-.21+.10*Math.sin(t*2.6)}; },
   loaf:()=>({hy:-.32,hz:.02,hp:.03,np:-.05,fLw:1,fLx:-.12,fLy:.05,fLz:.36,fRw:1,fRx:.12,fRy:.05,fRz:.36,hLw:1,hLx:-.22,hLy:.05,hLz:-.20,hRw:1,hRx:.22,hRy:.05,hRz:-.20,hotz:.44,tp:-.50,ty:.9,tyc:.30,tc:-.02,open:.55}),
   stretch:()=>({hy:.07,hz:-.06,hp:-.62,sp1:.02,sp2:.12,sp3:.18,np:.35,hdp:.15,fLw:1,fLx:-.13,fLy:.055,fLz:.66,fRw:1,fRx:.13,fRy:.055,fRz:.66,hotz:.70,tp:1.55,tc:.12,open:0,happy:1,mouth:.55,ear:-.6}),
   // 从四脚朝天翻过来：腿跟着身子一起转，一直露在外面
