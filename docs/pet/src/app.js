@@ -56,7 +56,9 @@ const wind=()=>{ A.wind=now+WIND; A.fast0=0; wake(); post('wind'); }, leap=()=>{
 const leave=()=>{ A.loose=true; A.wind=A.lp=0; post('let'); }, home=()=>{ A.loose=false; A.pin=null; A.wind=A.lp=0; A.catch=Math.hypot((A.mx??ptr.x)-ptr.x,(A.my??ptr.y)-ptr.y)>160; whips.length=pets.length=A.hold=A.dz=A.sw=0; A.pin=null; post('go'); if(['pet','dizzy'].includes(A.mode)) set('free'); };
 const say=(n,v)=>{ if(!ROLE) (A.said??=[]).push(n); post(v==null?'s:'+n:'l:'+n+':'+(v?1:0)); };
 // 爪子落地的那一刻：地上溅开、出声，都从这儿走
-function strike(){ if(A.ruler) return; const b=A.btn||0; const a=+Math.atan2(Math.cos(H.th)*SE,Math.sin(H.th)).toFixed(2); post(`hit:${A.x0}:${A.y0}:${b}:${a}:${FOOT}`); if(!ROLE) splash(A.x0,A.y0,b,a,FOOT); say(b===2?'pounce':'swat'); }
+// 脚印踩在哪，准点就先让开：脚印淡掉，或者鼠标一挪开就回来。外壳里系统光标画的那个点照同一个办法（main.swift 的 Arrow.step）
+const clearDot=()=>A.print&&now-A.print[0]<.56&&Math.hypot((A.mx??ptr.x)-A.print[1],(A.my??ptr.y)-A.print[2])<12;
+function strike(){ if(A.ruler) return; A.print=[now,A.x0,A.y0]; const b=A.btn||0; const a=+Math.atan2(Math.cos(H.th)*SE,Math.sin(H.th)).toFixed(2); post(`hit:${A.x0}:${A.y0}:${b}:${a}:${FOOT}`); if(!ROLE) splash(A.x0,A.y0,b,a,FOOT); say(b===2?'pounce':'swat'); }
 const pets=[], H={th:-1.1,om:0,s:0}, HX=()=>ptr.x+HOT*S*Math.sin(H.th), HY=()=>ptr.y+HOT*S*SE*Math.cos(H.th), face=()=>Math.cos(cat.psi)>-.1;
 // 来回晃：看鼠标，横着竖着都算，直着跑多快都不算。照对标实测的三档：
 // 掉头两次（每趟不到 0.6 秒）就知道是在晃：猫停到正中间看着（pin），停手 0.33 秒后再过去，这时还没晕；
@@ -104,11 +106,11 @@ function tools(dt){
 }
 const fk=()=>clamp(S/84,.55,HERO?2:1.2);
 function feedback(dt){
-  A.press+=((ptr.down?1:0)-A.press)*ease(dt,40); const show=A.want&&A.size>.4&&!(A.slept&&A.mode==='free')&&A.mode!=='off'?1:0; A.dot+=(show-A.dot)*ease(dt,show?30:10);
+  A.press+=((ptr.down?1:0)-A.press)*ease(dt,40); const show=!clearDot()&&A.want&&A.size>.4&&!(A.slept&&A.mode==='free')&&A.mode!=='off'?1:0; A.dot+=(show-A.dot)*ease(dt,show?22:clearDot()?70:10);
   // 准点：平时一个蓝点；停在能点的东西上套一圈；停在文字上变成一根竖线。它永远在最上面，猫在干什么都知道会点到哪
   A.bar+=((A.kind==='text'?1:0)-A.bar)*ease(dt,26); A.hot+=((A.kind==='link'&&show?1:0)-A.hot)*ease(dt,22);
-  const d=$('#dot').style, m=clamp(S/84,.75,1.1), w=(12-7*A.bar)*m, h=(12+8*A.bar)*m; d.width=w+'px'; d.height=h+'px'; d.margin=`${-h/2}px 0 0 ${-w/2}px`; d.borderWidth=(2-.8*A.bar)+'px'; d.opacity=A.hw?0:A.dot; d.transform=`translate3d(${(A.mx??ptr.x)+ox()}px,${(A.my??ptr.y)+oy()}px,0) scale(${1-.25*A.press})`;
-  const o=$('#hot').style; o.opacity=A.hw?0:A.hot; o.transform=`translate3d(${(A.mx??ptr.x)+ox()}px,${(A.my??ptr.y)+oy()}px,0) scale(${(.5+.5*A.hot-.16*A.press)*clamp(S/84,.75,1.1)})`;
+  const d=$('#dot').style, m=clamp(S/84,.75,1.1), w=(12-7*A.bar)*m, h=(12+8*A.bar)*m; d.width=w+'px'; d.height=h+'px'; d.margin=`${-h/2}px 0 0 ${-w/2}px`; d.borderWidth=(2-.8*A.bar)+'px'; d.opacity=A.hw?0:A.dot; d.transform=`translate3d(${(A.mx??ptr.x)+ox()}px,${(A.my??ptr.y)+oy()}px,0) scale(${(1+.5*A.hot)*(1-.25*A.press)})`;
+  const o=$('#hot').style; o.opacity=0; o.transform=`translate3d(${(A.mx??ptr.x)+ox()}px,${(A.my??ptr.y)+oy()}px,0) scale(${(.5+.5*A.hot-.16*A.press)*clamp(S/84,.75,1.1)})`;
   for(const f of fx){ f.t+=dt; const put=(s,a)=>{ f.e.style.transform=`translate3d(${f.x}px,${f.y}px,0) scale(${s*fk()})`; f.e.style.opacity=a; };
     if(f.k==='spl'){ const u=Math.min(1,f.t/.26),e=1-(1-u)**3; put(.46+.29*e,1-u**3); f.end=u>=1; }
     else if(f.k==='paw'){ const u=f.t/.6,p=Math.min(1,f.t*14); f.e.style.transform=`translate3d(${f.x}px,${f.y}px,0) rotate(${f.a}deg) scale(${(.95-.3*p)*(1-.1*u)*fk()})`; f.e.style.opacity=Math.max(0,Math.min(1,(1-u)*2.4)); f.end=u>=1; }
